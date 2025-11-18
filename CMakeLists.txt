@@ -34,50 +34,77 @@ if(USE_CCACHE)
     endif()
 endif()
 
-
+if (CMAKE_SYSTEM_NAME MATCHES "Emscripten")
+    set(LINUX TRUE)
+    set(ECC "${CMAKE_SOURCE_DIR}/ecc")
+    set(ECC-SE "${CMAKE_SOURCE_DIR}/ecc-se")
+    #add_definitions(-DSTATICALLY_LINKED=1)
+    set(USE_FLAGS " \
+  --use-port=sdl2 \
+  --use-port=sdl2_image:formats=png,jpg --use-port=libpng --use-port=libjpeg \
+  --use-port=sdl2_mixer -sSDL2_MIXER_FORMATS=ogg \
+  --use-port=zlib \
+  --use-port=freetype \
+  --use-port=bzip2 \
+  --use-port=harfbuzz \
+  -fwasm-exceptions")
+    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} ${USE_FLAGS} -I${CMAKE_SOURCE_DIR}/vendor/gl4es/include")
+    set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} ${USE_FLAGS}")
+    set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} ${USE_FLAGS} \
+    -sALLOW_MEMORY_GROWTH -sINITIAL_MEMORY=128mb -sMEMORY_GROWTH_LINEAR_STEP=32mb \
+    -sENVIRONMENT=web \
+    -sMODULARIZE \
+    -sFULL_ES2 \
+    -lidbfs.js -lwebsocket.js -L${CMAKE_SOURCE_DIR}/vendor/gl4es/lib -lGL4ES \
+    -sEXPORTED_RUNTIME_METHODS=callMain,addRunDependency,removeRunDependency \
+    -sEXPORT_ALL \
+    -sEXIT_RUNTIME \
+    --profiling-funcs")
+else ()
 # Use systemwide SDL2 or custom build
 # RAKE!: Find a way to use their custom built library if
 # they want to use that instead or if their system only
 # allows for a setup like this. Maybe use a SDL2_DIR var or
 # some thing set in the system enviroment.
-if(NOT USE_SYSTEM_SDL2)
-    include_directories(${CMAKE_SOURCE_DIR}/External/SDL2)
-else()
-    find_package(SDL2 REQUIRED)
-    if(SDL2_FOUND)
-	include_directories(${SDL2_INCLUDE_DIR})
+    if(NOT USE_SYSTEM_SDL2)
+        include_directories(${CMAKE_SOURCE_DIR}/External/SDL2)
     else()
-        message(FATAL_ERROR "Error USE_SYSTEM_SDL2 is set but neccessary developer files are missing")
+        find_package(SDL2 REQUIRED)
+        if(SDL2_FOUND)
+        include_directories(${SDL2_INCLUDE_DIR})
+        else()
+            message(FATAL_ERROR "Error USE_SYSTEM_SDL2 is set but neccessary developer files are missing")
+        endif()
     endif()
-endif()
 
-if(USE_SYSTEM_ZLIB)
-    find_package(ZLIB REQUIRED)
-    if(ZLIB_FOUND)
-        include_directories(${ZLIB_INCLUDE_DIRS})
+    if(USE_SYSTEM_ZLIB)
+        find_package(ZLIB REQUIRED)
+        if(ZLIB_FOUND)
+            include_directories(${ZLIB_INCLUDE_DIRS})
+        else()
+            message(FATAL_ERROR "Error! USE_SYSTEM_ZLIB is set but neccessary developer files are missing")
+        endif()
+    endif()
+
+    # NetBSD not support Vulkan. Build only OpenGL render.
+    if(CMAKE_SYSTEM_NAME STREQUAL "NetBSD")
+         set(USE_SYSTEM_VULKAN FALSE)
+         message(STATUS "NetBSD: Building OpenGL version only")
+    endif()
+
+    if(USE_SYSTEM_VULKAN)
+        find_package(Vulkan REQUIRED)
+        if(Vulkan_FOUND)
+            include_directories(${Vulkan_INCLUDE_DIRS})
+            message(STATUS "Building Vulkan/OpenGL version")
+        else()
+            message(FATAL_ERROR "Error! USE_SYSTEM_VULKAN is set but neccessary developer files are missing")
+        endif()
     else()
-        message(FATAL_ERROR "Error! USE_SYSTEM_ZLIB is set but neccessary developer files are missing")
+        message(STATUS "Building OpenGL version only without Vulkan support")
     endif()
-endif()
 
-# NetBSD not support Vulkan. Build only OpenGL render.
-if(CMAKE_SYSTEM_NAME STREQUAL "NetBSD")
-     set(USE_SYSTEM_VULKAN FALSE)
-     message(STATUS "NetBSD: Building OpenGL version only")
-endif()
-
-if(USE_SYSTEM_VULKAN)
-    find_package(Vulkan REQUIRED)
-    if(Vulkan_FOUND)
-        include_directories(${Vulkan_INCLUDE_DIRS})
-        message(STATUS "Building Vulkan/OpenGL version")
-    else()
-        message(FATAL_ERROR "Error! USE_SYSTEM_VULKAN is set but neccessary developer files are missing")
-    endif()
-else()
-    message(STATUS "Building OpenGL version only without Vulkan support")
-endif()
-
+endif ()
 
 # Set up some sanity stuff...
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux" OR CMAKE_SYSTEM_NAME MATCHES "GNU")
@@ -168,4 +195,4 @@ if(LINUX)
 endif(LINUX)
 
 add_subdirectory(SamTFE/Sources)
-add_subdirectory(SamTSE/Sources)
+#add_subdirectory(SamTSE/Sources)

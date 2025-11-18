@@ -632,8 +632,10 @@ extern void gfxUnlockArrays(void)
   pglGetIntegerv( GL_ARRAY_ELEMENT_LOCK_COUNT_EXT, (GLint*)&glctRet);
   ASSERT( glctRet==GFX_ctVertices);
 #endif
+#ifndef __EMSCRIPTEN__
   pglUnlockArraysEXT();
   OGL_CHECKERROR;
+#endif
  _bCVAReallyLocked = FALSE;
 }
 

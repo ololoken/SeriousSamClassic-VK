@@ -24,7 +24,9 @@ with this program; if not, write to the Free Software Foundation, Inc.,
 #endif
 
 #include <Engine/Base/Base.h>
-#include <Engine/Graphics/gl_types.h>
+#include <GL/gl.h>
+#include <GL/glext.h>
+//#include <Engine/Graphics/gl_types.h>
 
 #include <stdint.h>
 // use the defined typesizes from MSDN to create an equivalent translation on
@@ -74,7 +76,7 @@ typedef uint32_t UINT;
   #define PLATFORM_64BIT 1
 
 #elif defined(__i386) || defined(_M_IX86) || defined(__arm__) || defined(_M_ARM) || defined(__POWERPC__) \
-      || defined(_M_PPC) || defined(_ARCH_PPC)
+      || defined(_M_PPC) || defined(_ARCH_PPC) || defined(__EMSCRIPTEN__)
 
   #define PLATFORM_32BIT 1
 
@@ -141,7 +143,11 @@ MY_STATIC_ASSERT(size_tSize, sizeof(size_t) == sizeof(void*));
     #include <string.h>
     #include <stdlib.h>
     #include <unistd.h>
-    #include <sys/fcntl.h>
+#ifdef __EMSCRIPTEN__
+#include <fcntl.h>
+#else
+#include <sys/fcntl.h>
+#endi
     #include <sys/stat.h>
     #include <sys/types.h>
     #include <sys/param.h>

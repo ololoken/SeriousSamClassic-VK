@@ -1097,7 +1097,11 @@ void CDrawPort::GrabScreen( class CImageInfo &iiGrabbedImage, INDEX iGrabZBuffer
     if( bGrabDepth) {
       // grab
       FLOAT *pfZBuffer = (FLOAT*)AllocMemory( pixPicSize*sizeof(FLOAT));
+#if __EMSCRIPTEN__
+      pglReadPixels( pixStartI, pixStartJ, dp_Width, dp_Height, GL_RGBA, GL_FLOAT, (GLvoid*)pfZBuffer);
+#else
       pglReadPixels( pixStartI, pixStartJ, dp_Width, dp_Height, GL_DEPTH_COMPONENT, GL_FLOAT, (GLvoid*)pfZBuffer);
+#endif
       OGL_CHECKERROR;
       // convert
       UBYTE *pubZBuffer = (UBYTE*)pfZBuffer;

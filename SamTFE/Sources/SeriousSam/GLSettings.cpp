@@ -152,7 +152,7 @@ extern void ApplyGLSettings(BOOL bForce)
   } 
 
   // clamp rendering preferences (just to be on the safe side)
-  sam_iVideoSetup = Clamp( sam_iVideoSetup, (INDEX)0, (INDEX)3);
+  sam_iVideoSetup = 3;//Clamp( sam_iVideoSetup, (INDEX)0, (INDEX)3);
   CPrintF(TRANSV("Mode: %s\n"), (const char *) RenderingPreferencesDescription(sam_iVideoSetup));
   // if not in custom mode
   if (sam_iVideoSetup<3) {

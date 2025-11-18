@@ -24,7 +24,7 @@ with this program; if not, write to the Free Software Foundation, Inc.,
  * Enumerations
  *
  */
-
+#ifndef __EMSCRIPTEN__
 typedef enum {
 	/* Boolean values */
 	GL_FALSE = 0,
@@ -1062,6 +1062,7 @@ typedef double		GLdouble;	/* double precision float */
 typedef double		GLclampd;	/* double precision float in [0,1] */
 
 
+#endif
 
 
 #endif  /* include-once check. */

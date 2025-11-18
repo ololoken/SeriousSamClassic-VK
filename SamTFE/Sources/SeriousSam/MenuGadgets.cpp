@@ -644,7 +644,7 @@ void CMGHighScore::Render( CDrawPort *pdp)
     case (CSessionProperties::GameDifficulty)-100:
 #pragma clang diagnostic pop
 #else
-	case (CSessionProperties::GameDifficulty)-100:
+    case -100:
 #endif
       strHighScores[i+1][1] = "---";
       continue;

@@ -10,6 +10,10 @@
 #include <Engine/Engine.h>
 #include <Engine/Base/DynamicLoader.h>
 
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
+
 CTString realname;
 
 int default_filter(const struct dirent *ent)

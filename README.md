@@ -1,3 +1,11 @@
+# About this fork
+![emscrpten](./emscripten.png)
+- draft support of browser platform via emscripten:
+  - requires 3rd party gl4es https://github.com/ptitSeb/gl4es
+- build `emcmake cmake ../ -DUSE_SYSTEM_VULKAN=Off -DLOCAL_INSTALL=Off -DUSE_SINGLE_THREAD=On -DBUILD_MAKEFONT=Off -DBUILD_TEXConv=Off -DBUILD_DEDICATED_SERVER=Off && emmake make`
+
+
+
 # Serious Sam Classic: Vulkan
 [![Build status](https://github.com/tx00100xt/SeriousSamClassic-VK/actions/workflows/cibuild.yml/badge.svg)](https://github.com/tx00100xt//SeriousSamClassic-VK/actions/)
 [![License: GPL v2](https://img.shields.io/badge/License-GPL_v2-blue.svg)](https://www.gnu.org/licenses/old-licenses/gpl-2.0.en.html)

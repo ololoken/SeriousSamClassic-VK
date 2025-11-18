@@ -132,9 +132,13 @@ inline void pglActiveTexture(INDEX texunit)
 {
   ASSERT( texunit>=0 && texunit<4);
   ASSERT( pglActiveTextureARB!=NULL);
+#ifndef __EMSCRIPTEN__
   ASSERT( pglClientActiveTextureARB!=NULL);
+#endif
   pglActiveTextureARB(      GLenum(GL_TEXTURE0_ARB+texunit));
+#ifndef __EMSCRIPTEN__
   pglClientActiveTextureARB(GLenum(GL_TEXTURE0_ARB+texunit));
+#endif
 }
 
 #endif  /* include-once check. */

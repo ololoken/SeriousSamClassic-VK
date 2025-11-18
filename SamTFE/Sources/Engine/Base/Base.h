@@ -60,6 +60,8 @@ with this program; if not, write to the Free Software Foundation, Inc.,
   #else
     #define PLATFORM_LINUX 1
   #endif
+#elif (defined __EMSCRIPTEN__)
+    #define PLATFORM_LINUX 1
 #elif (defined __APPLE__)
     #define PLATFORM_MACOSX 1
 #elif (defined __FreeBSD__)

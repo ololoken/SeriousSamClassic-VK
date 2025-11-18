@@ -150,11 +150,13 @@ extern void UpdateTextureSettings(void)
   case 3:  // FXT1
     TS.ts_tfCRGBA = GL_COMPRESSED_RGBA_FXT1_3DFX;
     TS.ts_tfCRGB  = GL_COMPRESSED_RGB_FXT1_3DFX;
-    break;  
+    break;
+#ifndef __EMSCRIPTEN__
   case 4:  // LEGACY
     TS.ts_tfCRGBA = bCAC ? GL_COMPRESSED_RGB4_COMPRESSED_ALPHA4_S3TC : GL_COMPRESSED_RGBA_S3TC;
     TS.ts_tfCRGB  = GL_COMPRESSED_RGB_S3TC;
     break;
+#endif
 #ifdef SE1_D3D
   case 5:  // DXTC
     extern D3DFORMAT FindClosestFormat_D3D(D3DFORMAT d3df);

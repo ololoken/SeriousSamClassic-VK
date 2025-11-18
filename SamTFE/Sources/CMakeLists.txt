@@ -39,7 +39,7 @@ if(USE_CCACHE)
     endif()
 endif()
 
-
+if (NOT CMAKE_SYSTEM_NAME MATCHES "Emscripten")
 # Use systemwide SDL2 or custom build
 # RAKE!: Find a way to use their custom built library if
 # they want to use that instead or if their system only
@@ -74,6 +74,10 @@ else()
     add_definitions(-DUSE_PORTABLE_C=1)
     MESSAGE(STATUS "Using portable C instead of all ASM")
 endif()
+else ()
+    add_definitions(-DUSE_PORTABLE_C=1)
+    MESSAGE(STATUS "Using portable C instead of all ASM")
+endif ()
 
 # NetBSD not support Vulkan. Build only OpenGL render.
 if(CMAKE_SYSTEM_NAME STREQUAL "NetBSD")
@@ -244,7 +248,7 @@ if(NOT LOCAL_INSTALL)
 	find_package(ImageMagick COMPONENTS convert)
     if(ImageMagick_convert_FOUND)
         #message(STATUS "ImageMagick convert found: ${ImageMagick_convert_EXECUTABLE}")
-    else()
+    elseif(NOT CMAKE_SYSTEM_NAME MATCHES "Emscripten")
         message(FATAL_ERROR "Error! LOCAL_INSTAL is set but neccessary ImageMagick convert are missing")
     endif()
 endif()
@@ -395,12 +399,14 @@ if(CMAKE_COMPILER_IS_GNUCC OR CMAKE_C_COMPILER_ID STREQUAL "Clang" OR CMAKE_CXX_
 			add_compile_options(-march=loongarch64)
         elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "mips|mips64|mipsel|mips64el")
                         add_compile_options(-march=mips32r2)
-		else()
-            if(LOCAL_INSTALL)
-			    add_compile_options(-march=native)
-            elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "i386|i586|i686|x86|amd64|AMD64|x86_64")
-			    add_compile_options(-march=native) # set mtune=generic if nedded
-		    endif()
+        else()
+            if (NOT CMAKE_SYSTEM_NAME MATCHES "Emscripten")
+                if(LOCAL_INSTALL)
+                    add_compile_options(-march=native)
+                elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "i386|i586|i686|x86|amd64|AMD64|x86_64")
+                    add_compile_options(-march=native) # set mtune=generic if nedded
+                endif()
+            endif ()
 		endif()
 	endif()
 	if((PYRA OR PANDORA)  AND (CMAKE_SYSTEM_PROCESSOR MATCHES "^arm.*"))
@@ -440,6 +446,8 @@ if(CMAKE_COMPILER_IS_GNUCC OR CMAKE_C_COMPILER_ID STREQUAL "Clang" OR CMAKE_CXX_
             message(STATUS "AARCH64, -march=armv8-a+crc+fp+simd")
         elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "loongarch64")
             message(STATUS "Loongsoon 3 5000 series processor")
+        elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "x86" AND CMAKE_SYSTEM_NAME MATCHES "Emscripten")
+            message(STATUS "WASM VM")
         else()
             message(FATAL_ERROR "Unknown ARM processor '${CMAKE_SYSTEM_PROCESSOR}'")
         endif()
@@ -975,25 +983,32 @@ add_custom_target(ParseEntities${MP} DEPENDS ${ENTITIES_H})
 
 set(ENTITIESMPLIB "Entities${MP}${DEBUGSUFFIX}")
 if(INTERNAL_NAME STREQUAL "serioussam")
- add_library(${ENTITIESMPLIB} SHARED
-     ${ENTITIES_CPP}
-     Entities/Common/Common.cpp
-     Entities/Common/Debris.cpp
-     Entities/Common/Particles.cpp
-     Entities/Common/Stats.cpp
-     Entities/Common/PathFinding.cpp
-     Entities/Common/HUD.cpp
- )
+    set(ENTITIESMPLIB_SRC
+            ${ENTITIES_CPP}
+            Entities/Common/Common.cpp
+            Entities/Common/Debris.cpp
+            Entities/Common/Particles.cpp
+            Entities/Common/Stats.cpp
+            Entities/Common/PathFinding.cpp
+            Entities/Common/HUD.cpp)
 else()
- add_library(${ENTITIESMPLIB} SHARED
-     ${ENTITIES_CPP}
-     EntitiesMP/Common/Common.cpp
- 	 EntitiesMP/Common/Particles.cpp
- 	 EntitiesMP/Common/EmanatingParticles.cpp
- 	 EntitiesMP/Common/PathFinding.cpp
- 	 EntitiesMP/Common/HUD.cpp
- )
+    set(ENTITIESMPLIB_SRC
+            ${ENTITIES_CPP}
+            EntitiesMP/Common/Common.cpp
+            EntitiesMP/Common/Particles.cpp
+            EntitiesMP/Common/EmanatingParticles.cpp
+            EntitiesMP/Common/PathFinding.cpp
+            EntitiesMP/Common/HUD.cpp)
 endif()
+
+if (CMAKE_SYSTEM_NAME MATCHES "Emscripten")
+    add_executable(${ENTITIESMPLIB} ${ENTITIESMPLIB_SRC})
+    target_compile_options(${ENTITIESMPLIB} PRIVATE -fPIC -sSIDE_MODULE=1)
+    target_link_options(${ENTITIESMPLIB} PRIVATE -sSIDE_MODULE=1)
+    set_target_properties(${ENTITIESMPLIB} PROPERTIES SUFFIX ".wasm")
+else ()
+    add_library(${ENTITIESMPLIB} SHARED ${ENTITIESMPLIB_SRC})
+endif ()
 
 if(MACOSX)
     target_link_libraries(${ENTITIESMPLIB} "-undefined dynamic_lookup")
@@ -1001,20 +1016,28 @@ endif()
 add_dependencies(${ENTITIESMPLIB} ParseEntities${MP})
 
 set(GAMEMPLIB "Game${MP}${DEBUGSUFFIX}")
-add_library(${GAMEMPLIB} SHARED
-    GameMP/Camera.cpp
-    GameMP/CompMessage.cpp
-    GameMP/CompModels.cpp
-    GameMP/Computer.cpp
-    GameMP/Console.cpp
-    GameMP/Controls.cpp
-    GameMP/Game.cpp
-    GameMP/LCDDrawing.cpp
-    GameMP/LoadingHook.cpp
-    GameMP/Map.cpp
-    GameMP/SessionProperties.cpp
-    GameMP/WEDInterface.cpp
-)
+set(GAMEMPLIB_SRC
+        GameMP/Camera.cpp
+        GameMP/CompMessage.cpp
+        GameMP/CompModels.cpp
+        GameMP/Computer.cpp
+        GameMP/Console.cpp
+        GameMP/Controls.cpp
+        GameMP/Game.cpp
+        GameMP/LCDDrawing.cpp
+        GameMP/LoadingHook.cpp
+        GameMP/Map.cpp
+        GameMP/SessionProperties.cpp
+        GameMP/WEDInterface.cpp)
+
+if (CMAKE_SYSTEM_NAME MATCHES "Emscripten")
+    add_executable(${GAMEMPLIB} ${GAMEMPLIB_SRC})
+    target_compile_options(${GAMEMPLIB} PRIVATE -fPIC)
+    target_link_options(${GAMEMPLIB} PRIVATE -sSIDE_MODULE=1)
+    set_target_properties(${GAMEMPLIB} PROPERTIES SUFFIX ".wasm")
+else ()
+    add_library(${GAMEMPLIB} SHARED ${GAMEMPLIB_SRC})
+endif ()
 if(MACOSX)
     target_link_libraries(${GAMEMPLIB} "-undefined dynamic_lookup")
 endif()
@@ -1022,28 +1045,33 @@ add_dependencies(${GAMEMPLIB} ParseEntities${MP})
 
 if(NOT XPLUS)
 set(SHADERSLIB "Shaders${MP}${DEBUGSUFFIX}")
-add_library(${SHADERSLIB} SHARED
-    Shaders/AddShader.cpp
-    Shaders/AddShaderDS.cpp
-    Shaders/BaseShader.cpp
-    Shaders/BaseShaderDS.cpp
-    Shaders/BaseTransparent.cpp
-    Shaders/BaseTransparentDS.cpp
-    Shaders/ColorShader.cpp
-    Shaders/Common.cpp
-    Shaders/DetailShader.cpp
-    Shaders/DisplaceShader.cpp
-    Shaders/InvisibleShader.cpp
-    Shaders/MultiLayerShader.cpp
-    Shaders/Reflection.cpp
-    Shaders/ReflectionDS.cpp
-    Shaders/ReftectionAndSpecular.cpp
-    Shaders/ReftectionAndSpecularDS.cpp
-    Shaders/Specular.cpp
-    Shaders/SpecularDS.cpp
-    Shaders/StdH.cpp
-    Shaders/Translucent.cpp
-)
+set(SHADERSLIB_SRC
+        Shaders/AddShader.cpp
+        Shaders/AddShaderDS.cpp
+        Shaders/BaseShader.cpp
+        Shaders/BaseShaderDS.cpp
+        Shaders/BaseTransparent.cpp
+        Shaders/BaseTransparentDS.cpp
+        Shaders/ColorShader.cpp
+        Shaders/Common.cpp
+        Shaders/DetailShader.cpp
+        Shaders/DisplaceShader.cpp
+        Shaders/InvisibleShader.cpp
+        Shaders/MultiLayerShader.cpp
+        Shaders/Reflection.cpp
+        Shaders/ReflectionDS.cpp
+        Shaders/ReftectionAndSpecular.cpp
+        Shaders/ReftectionAndSpecularDS.cpp
+        Shaders/Specular.cpp
+        Shaders/SpecularDS.cpp
+        Shaders/StdH.cpp
+        Shaders/Translucent.cpp)
+add_library(${SHADERSLIB} SHARED ${SHADERSLIB_SRC})
+if (CMAKE_SYSTEM_NAME MATCHES "Emscripten")
+    target_compile_options(${SHADERSLIB} PRIVATE -fPIC)
+    target_link_options(${SHADERSLIB} PRIVATE -sSIDE_MODULE=1)
+    set_target_properties(${SHADERSLIB} PROPERTIES SUFFIX ".wasm")
+endif ()
 if(MACOSX)
     target_link_libraries(${SHADERSLIB} "-undefined dynamic_lookup")
 endif()
@@ -1479,9 +1507,16 @@ set(ENGINE_SRCS
 endif()
 
 set(ENGINELIB "Engine${MP}${DEBUGSUFFIX}")
-add_library(${ENGINELIB} SHARED
-     ${ENGINE_SRCS}
-)
+if (CMAKE_SYSTEM_NAME MATCHES "Emscripten")
+    #add_library(${ENGINELIB} STATIC ${ENGINE_SRCS})
+    add_executable(${ENGINELIB} ${ENGINE_SRCS})
+    target_compile_options(${ENGINELIB} PRIVATE -fPIC -sSIDE_MODULE=1)
+    target_link_options(${ENGINELIB} PRIVATE -sSIDE_MODULE=1)
+    set_target_properties(${ENGINELIB} PROPERTIES SUFFIX ".wasm")
+else ()
+    add_library(${ENGINELIB} SHARED ${ENGINE_SRCS})
+endif ()
+
 if(MACOSX)
     target_link_libraries(${ENGINELIB} "-undefined dynamic_lookup")
 endif()
@@ -1530,7 +1565,7 @@ else()
 endif()
 
 add_executable(SeriousSam${MP}
-    #${ENGINE_SRCS}
+    ${ENGINE_SRCS}
     SeriousSam/LevelInfo.cpp
     SeriousSam/CmdLine.cpp
     SeriousSam/SeriousSam.cpp
@@ -1548,7 +1583,11 @@ target_link_libraries(SeriousSam${MP} ${ENGINELIB})
 add_dependencies(SeriousSam${MP} ParseEntities${MP})
 # Make symbols in the main executable available to dynamic objects
 set_target_properties(SeriousSam${MP} PROPERTIES ENABLE_EXPORTS ON)
-
+if (CMAKE_SYSTEM_NAME MATCHES "Emscripten")
+    target_compile_options(SeriousSam${MP} PRIVATE -sMAIN_MODULE -fPIC)
+    target_link_options(SeriousSam${MP} PRIVATE -sMAIN_MODULE -fPIC)
+    #target_link_libraries(SeriousSam${MP} ${ENTITIESMPLIB}.wasm )
+endif ()
 
 # !!! FIXME: this is an option because you have to recompile the entire engine twice.
 # !!! FIXME:  If we can put the engine in a static library and not lose symbols,
@@ -1606,6 +1645,11 @@ set(AMP11LIB_SOURCE_FILES
     amp11lib/ampsynth.cpp)
 
 add_library(amp11lib${MP} SHARED ${AMP11LIB_SOURCE_FILES})
+if (CMAKE_SYSTEM_NAME MATCHES "Emscripten")
+    target_compile_options(amp11lib${MP} PRIVATE -fPIC)
+    target_link_options(amp11lib${MP} PRIVATE -sSIDE_MODULE=1)
+    set_target_properties(amp11lib${MP} PROPERTIES SUFFIX ".wasm")
+endif ()
 endif()
 
 if(MACOSX)
@@ -1687,9 +1731,15 @@ if(LOCAL_INSTALL)
  set_target_properties(${SHADERSLIBSE} PROPERTIES OUTPUT_NAME "Shaders${DEBUGSUFFIX}")
 else()
  set_target_properties(SeriousSam${MP} PROPERTIES OUTPUT_NAME "${INTERNAL_NAME}")
+ if (BUILD_DEDICATED_SERVER)
  set_target_properties(DedicatedServer${MP}  PROPERTIES OUTPUT_NAME "${INTERNAL_NAME}-ded")
+ endif ()
+ if(BUILD_MAKEFONT)
  set_target_properties(MakeFONT${MP} PROPERTIES OUTPUT_NAME "${INTERNAL_NAME}-mkfont")
+ endif ()
+ if(BUILD_TEXConv)
  set_target_properties(TEXConv${MP} PROPERTIES OUTPUT_NAME "${INTERNAL_NAME}-texconv")
+ endif ()
  set_target_properties(amp11lib${MP} PROPERTIES OUTPUT_NAME "amp11lib")
  set_target_properties(${SHADERSLIB} PROPERTIES OUTPUT_NAME "Shaders")
 endif()

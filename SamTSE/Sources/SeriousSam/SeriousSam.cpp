@@ -63,17 +63,10 @@ extern FLOAT _fGlobalOptionsAdjuster;
 extern FLOAT _fGlobalModAdjuster;
 extern FLOAT _fGlobalButtonAdjuster;
 extern FLOAT _fGlobalProfileFOVAdjuster;
-#ifdef PLATFORM_UNIX
-ENGINE_API FLOAT _fWeaponFOVAdjuster;
-ENGINE_API FLOAT _fPlayerFOVAdjuster;
-ENGINE_API FLOAT _fArmorHeightAdjuster;
-ENGINE_API FLOAT _fFragScorerHeightAdjuster;
-#else
 extern ENGINE_API FLOAT _fPlayerFOVAdjuster;
 extern ENGINE_API FLOAT _fWeaponFOVAdjuster;
 extern ENGINE_API FLOAT _fArmorHeightAdjuster;
 extern ENGINE_API FLOAT _fFragScorerHeightAdjuster;
-#endif
 
 extern FLOAT _fBigStartJ;       //Position of contents below large font title
 extern FLOAT _fBigSizeJ;

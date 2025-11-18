@@ -748,7 +748,7 @@ DLLFUNCTION( OGL, void , glPopName,( void ),0,0);
 /*
  * 1.0 Extensions
  */
-
+#ifndef __EMSCRIPTEN__
 /* GL_EXT_blend_minmax */
 DLLFUNCTION( OGL, void , glBlendEquationEXT,( GLenum mode ),0,0);
 
@@ -959,7 +959,7 @@ DLLFUNCTION( OGL, void , glSelectTextureTransformEXT,( GLenum target ),0,0);
 DLLFUNCTION( OGL, void , glPointParameterfEXT,( GLenum pname, GLfloat param ),0,0);
 DLLFUNCTION( OGL, void , glPointParameterfvEXT,( GLenum pname,
                                                const GLfloat *params ),0,0);
-
+#endif
 
 /* 1.2 functions */
 DLLFUNCTION( OGL, void , glDrawRangeElements,( GLenum mode, GLuint start,

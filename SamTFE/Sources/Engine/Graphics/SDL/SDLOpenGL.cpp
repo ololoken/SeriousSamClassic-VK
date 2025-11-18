@@ -2,6 +2,12 @@
 
 #include <Engine/Engine.h>
 #include "SDL.h"
+#ifdef __EMSCRIPTEN__
+#include <gl4esinit.h>
+#include <emscripten.h>
+#include <GL/gl.h>
+#include <GL/glext.h>
+#endif
 
 static void FailFunction_t(const char *strName) {
   ThrowF_t(TRANS("Required function %s not found."), strName);
@@ -19,13 +25,21 @@ static void OGL_SetFunctionPointers_t(HINSTANCE hiOGL)
 {
   const char *strName;
   // get gl function pointers
-
+#ifdef __EMSCRIPTEN__
+  #define DLLFUNCTION(dll, output, name, inputs, params, required) \
+    strName = #name;  \
+    p##name = (output (__stdcall*) inputs) &gl4es_##name; \
+    if( required && p##name == NULL) FailFunction_t(strName);
+  #include "Engine/Graphics/gl_functions.h"
+  #undef DLLFUNCTION
+#else
   #define DLLFUNCTION(dll, output, name, inputs, params, required) \
     strName = #name;  \
     p##name = (output (__stdcall*) inputs) SDL_GL_GetProcAddress(strName); \
     if( required && p##name == NULL) FailFunction_t(strName);
   #include "Engine/Graphics/gl_functions.h"
   #undef DLLFUNCTION
+#endif
 }
 
 BOOL CGfxLibrary::InitDriver_OGL(BOOL init3dfx)
@@ -120,6 +134,9 @@ BOOL CGfxLibrary::SetupPixelFormat_OGL( HDC hdc, BOOL bReport/*=FALSE*/)
 // prepare current viewport for rendering thru OpenGL
 BOOL CGfxLibrary::SetCurrentViewport_OGL(CViewPort *pvp)
 {
+#ifdef __EMSCRIPTEN__
+  initialize_gl4es();
+#endif
   // if must init entire opengl
   if( gl_ulFlags & GLF_INITONNEXTWINDOW)
   {

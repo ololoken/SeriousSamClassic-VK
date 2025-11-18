@@ -392,8 +392,11 @@ static void AnalyzeApplicationPath(void)
 	StrRev(dirsep);
 
 	char strTmpPath[MAX_PATH] = "";
-
+#ifdef __EMSCRIPTEN__
+  sprintf(strExePath, "%s/serioussam.js", getenv("HOME")) ;
+#else
 	_pFileSystem->GetExecutablePath(strExePath, sizeof(strExePath) - 1);
+#endif
 	strncpy(strTmpPath, strExePath, sizeof(strTmpPath));
 	strDirPath[sizeof(strTmpPath) - 1] = 0;
 	// remove name from application path
@@ -673,7 +676,11 @@ ENGINE_API void SE_InitEngine(CTString strGameID)
   }
 
   AnalyzeApplicationPath();
+#ifdef __EMSCRIPTEN__
+  _fnmApplicationPath = CTString(getenv("HOME"));
+#else
   _fnmApplicationPath = CTString(strDirPath);
+#endif
   _fnmApplicationExe = CTString(strExePath);
 #ifdef PLATFORM_UNIX
     // rcg01012002 calculate user dir.

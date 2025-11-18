@@ -644,11 +644,17 @@ static void StockDump(void)
 extern void FreeUnusedStock(void)
 {
   // free all unused stocks
+  printf("+FreeUnusedStock\n");
   _pEntityClassStock->FreeUnused();
+  printf("+_pEntityClassStock->FreeUnused()\n");
   _pModelStock->FreeUnused();
+  printf("+_pModelStock->FreeUnused()\n");
   _pSoundStock->FreeUnused();
+  printf("+_pSoundStock->FreeUnused()\n");
   _pTextureStock->FreeUnused();
+  printf("+_pTextureStock->FreeUnused()\n");
   _pAnimStock->FreeUnused();
+  printf("+_pTextureStock->FreeUnused()\n");
 }
 
 

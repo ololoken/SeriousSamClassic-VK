@@ -49,6 +49,7 @@ extern INDEX GFX_ctVertices;
 
 // attributes for t-buffer
 int aiAttribList[] = {
+#ifndef __EMSCRIPTEN__
   WGL_DRAW_TO_WINDOW_EXT, TRUE,
   WGL_SUPPORT_OPENGL_EXT, TRUE,
   WGL_DOUBLE_BUFFER_EXT, TRUE,
@@ -57,6 +58,7 @@ int aiAttribList[] = {
   WGL_DEPTH_BITS_EXT, 16,
 	WGL_SAMPLE_BUFFERS_3DFX, 1,
   WGL_SAMPLES_3DFX, 4,
+#endif
 	0, 0
 };
 int *piAttribList = aiAttribList;

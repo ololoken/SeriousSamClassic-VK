@@ -107,7 +107,7 @@ typedef uint32_t UINT;
   #define PLATFORM_64BIT 1
 
 #elif defined(__i386) || defined(_M_IX86) || defined(__arm__) || defined(_M_ARM) || defined(__POWERPC__) \
-      || defined(_M_PPC) || defined(_ARCH_PPC) || (defined(mips) && !defined(__LP64__)) || (defined(mips__) && !defined(__LP64__)) || (defined(__mips__) && !defined(__LP64__))
+      || defined(_M_PPC) || defined(_ARCH_PPC) || (defined(mips) && !defined(__LP64__)) || (defined(mips__) && !defined(__LP64__)) || (defined(__mips__) && !defined(__LP64__)) || defined(__EMSCRIPTEN__)
 
   #define PLATFORM_32BIT 1
 
@@ -262,7 +262,7 @@ MY_STATIC_ASSERT(size_tSize, sizeof(size_t) == sizeof(void*));
     #define _RPT4(type, fmt, a1, a2, a3, a4) _RPT_do(type, fmt, a1, a2, a3, a4)
 
     // !!! FIXME : Should inline functions go somewhere else?
-
+#ifndef __EMSCRIPTEN__
     inline void _strupr(char *str)
     {
         if (str != NULL)
@@ -271,7 +271,7 @@ MY_STATIC_ASSERT(size_tSize, sizeof(size_t) == sizeof(void*));
                *ptr = toupper(*ptr);
         }
     }
-
+#endif
     inline ULONG rotl(ULONG ul, int bits)
     {
         #if (defined __GNU_INLINE_X86_32__)
@@ -302,10 +302,10 @@ MY_STATIC_ASSERT(size_tSize, sizeof(size_t) == sizeof(void*));
     }
 
     typedef uint64_t __uint64;
-    #if (!defined __INTEL_COMPILER) && (!defined PLATFORM_FREEBSD) && (!defined PLATFORM_MACOSX)
+    #if (!defined __INTEL_COMPILER) && (!defined PLATFORM_FREEBSD) && (!defined PLATFORM_MACOSX) && (!defined __EMSCRIPTEN__)
       typedef int64_t __int64;
-    #elif (!defined PLATFORM_FREEBSD) && (!defined PLATFORM_MACOSX)
-      typedef long long int // #define __INT64_TYPE__ long long int
+    #elif (!defined PLATFORM_FREEBSD) && (!defined PLATFORM_MACOSX) && (!defined __EMSCRIPTEN__)
+      typedef long long int; // #define __INT64_TYPE__ long long int
     #endif
 
     typedef char CHAR;

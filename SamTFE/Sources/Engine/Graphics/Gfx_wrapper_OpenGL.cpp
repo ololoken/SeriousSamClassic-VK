@@ -1162,11 +1162,13 @@ static void ogl_Finish(void)
 // routines for locking and unlocking compiled vertex arrays
 static void ogl_LockArrays(void)
 {
+#ifndef __EMSCRIPTEN__
   // only if supported
   ASSERT( _pGfx->gl_eCurrentAPI==GAT_OGL);
   ASSERT( GFX_ctVertices>0 && !_bCVAReallyLocked);
   if( !(_pGfx->gl_ulFlags&GLF_EXT_COMPILEDVERTEXARRAY)) return;
   pglLockArraysEXT( 0, GFX_ctVertices);
   OGL_CHECKERROR;
+#endif
  _bCVAReallyLocked = TRUE;
 }

@@ -39,7 +39,7 @@ if(USE_CCACHE)
     endif()
 endif()
 
-
+if (NOT CMAKE_SYSTEM_NAME MATCHES "Emscripten")
 # Use systemwide SDL2 or custom build
 # RAKE!: Find a way to use their custom built library if
 # they want to use that instead or if their system only
@@ -74,6 +74,10 @@ else()
     add_definitions(-DUSE_PORTABLE_C=1)
     MESSAGE(STATUS "Using portable C instead of all ASM")
 endif()
+else ()
+    add_definitions(-DUSE_PORTABLE_C=1)
+    MESSAGE(STATUS "Using portable C instead of all ASM")
+endif ()
 
 # NetBSD not support Vulkan. Build only OpenGL render.
 if(CMAKE_SYSTEM_NAME STREQUAL "NetBSD")
@@ -245,7 +249,7 @@ if(NOT LOCAL_INSTALL)
     if(ImageMagick_convert_FOUND)
         #message(STATUS "ImageMagick convert found: ${ImageMagick_convert_EXECUTABLE}")
     else()
-        message(FATAL_ERROR "Error! LOCAL_INSTAL is set but neccessary ImageMagick convert are missing")
+        #message(FATAL_ERROR "Error! LOCAL_INSTAL is set but neccessary ImageMagick convert are missing")
     endif()
 endif()
 
@@ -395,12 +399,14 @@ if(CMAKE_COMPILER_IS_GNUCC OR CMAKE_C_COMPILER_ID STREQUAL "Clang" OR CMAKE_CXX_
 			add_compile_options(-march=loongarch64)
         elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "mips|mips64|mipsel|mips64el")
                         add_compile_options(-march=mips32r2)
-		else()
-            if(LOCAL_INSTALL)
-			    add_compile_options(-march=native)
-            elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "i386|i586|i686|x86|amd64|AMD64|x86_64")
-			    add_compile_options(-march=native) # set mtune=generic if nedded
-		    endif()
+        else()
+            if (NOT CMAKE_SYSTEM_NAME MATCHES "Emscripten")
+                if(LOCAL_INSTALL)
+                    add_compile_options(-march=native)
+                elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "i386|i586|i686|x86|amd64|AMD64|x86_64")
+                    add_compile_options(-march=native) # set mtune=generic if nedded
+                endif()
+            endif ()
 		endif()
 	endif()
 	if((PYRA OR PANDORA)  AND (CMAKE_SYSTEM_PROCESSOR MATCHES "^arm.*"))
@@ -440,6 +446,8 @@ if(CMAKE_COMPILER_IS_GNUCC OR CMAKE_C_COMPILER_ID STREQUAL "Clang" OR CMAKE_CXX_
             message(STATUS "AARCH64, -march=armv8-a+crc+fp+simd")
         elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "loongarch64")
             message(STATUS "Loongsoon 3 5000 series processor")
+        elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "x86" AND CMAKE_SYSTEM_NAME MATCHES "Emscripten")
+            message(STATUS "WASM VM")
         else()
             message(FATAL_ERROR "Unknown ARM processor '${CMAKE_SYSTEM_PROCESSOR}'")
         endif()
@@ -975,25 +983,32 @@ add_custom_target(ParseEntities${MP} DEPENDS ${ENTITIES_H})
 
 set(ENTITIESMPLIB "Entities${MP}${DEBUGSUFFIX}")
 if(INTERNAL_NAME STREQUAL "serioussam")
- add_library(${ENTITIESMPLIB} SHARED
-     ${ENTITIES_CPP}
-     Entities/Common/Common.cpp
-     Entities/Common/Debris.cpp
-     Entities/Common/Particles.cpp
-     Entities/Common/Stats.cpp
-     Entities/Common/PathFinding.cpp
-     Entities/Common/HUD.cpp
- )
+    set(ENTITIESMPLIB_SRC
+            ${ENTITIES_CPP}
+            Entities/Common/Common.cpp
+            Entities/Common/Debris.cpp
+            Entities/Common/Particles.cpp
+            Entities/Common/Stats.cpp
+            Entities/Common/PathFinding.cpp
+            Entities/Common/HUD.cpp)
 else()
- add_library(${ENTITIESMPLIB} SHARED
-     ${ENTITIES_CPP}
-     EntitiesMP/Common/Common.cpp
- 	 EntitiesMP/Common/Particles.cpp
- 	 EntitiesMP/Common/EmanatingParticles.cpp
- 	 EntitiesMP/Common/PathFinding.cpp
- 	 EntitiesMP/Common/HUD.cpp
- )
+    set(ENTITIESMPLIB_SRC
+            ${ENTITIES_CPP}
+            EntitiesMP/Common/Common.cpp
+            EntitiesMP/Common/Particles.cpp
+            EntitiesMP/Common/EmanatingParticles.cpp
+            EntitiesMP/Common/PathFinding.cpp
+            EntitiesMP/Common/HUD.cpp)
 endif()
+
+if (CMAKE_SYSTEM_NAME MATCHES "Emscripten")
+    add_executable(${ENTITIESMPLIB} ${ENTITIESMPLIB_SRC})
+    target_compile_options(${ENTITIESMPLIB} PRIVATE -fPIC)
+    target_link_options(${ENTITIESMPLIB} PRIVATE -sSIDE_MODULE=1)
+    set_target_properties(${ENTITIESMPLIB} PROPERTIES SUFFIX ".wasm")
+else ()
+    add_library(${ENTITIESMPLIB} SHARED ${ENTITIESMPLIB_SRC})
+endif ()
 
 if(MACOSX)
     target_link_libraries(${ENTITIESMPLIB} "-undefined dynamic_lookup")
@@ -1479,9 +1494,18 @@ set(ENGINE_SRCS
 endif()
 
 set(ENGINELIB "Engine${MP}${DEBUGSUFFIX}")
-add_library(${ENGINELIB} SHARED
-     ${ENGINE_SRCS}
-)
+if (CMAKE_SYSTEM_NAME MATCHES "Emscripten")
+    add_executable(${ENGINELIB} ${ENGINE_SRCS})
+    target_compile_options(${ENGINELIB} PRIVATE "-pthread \
+    -fPIC \
+    --use-port=sdl2")
+    target_link_options(${ENGINELIB} PRIVATE -sSIDE_MODULE=1)
+    set_target_properties(${ENGINELIB} PROPERTIES SUFFIX ".wasm")
+else ()
+    add_library(${ENGINELIB} SHARED
+         ${ENGINE_SRCS}
+    )
+endif ()
 if(MACOSX)
     target_link_libraries(${ENGINELIB} "-undefined dynamic_lookup")
 endif()
